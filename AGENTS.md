@@ -19,10 +19,11 @@ environment gotchas that are easy to get wrong.
   `--full-safe` (also your dev *runtimes* — node/npm/uv/MCP — but spares
   stateful containers, systemd units and VPN/sync apps), and
   `--full-complete-sweep` (everything above + all containers + `systemctl
-  --user stop` for your systemd units + VPN/sync). The two hard guards
-  (ancestry + essential-NAME) stay absolute in every mode, and selection stays
-  **positive-ID** (never a denylist) precisely so a `/proc` name truncated to
-  15 chars — e.g. `mutter-x11-fram` — can't slip through into a sweep.
+  --user stop` for your systemd units + VPN/sync apps not covered by the hard
+  guards). The two hard guards
+  (ancestry + essential-process) stay absolute in every mode, and selection
+  stays **positive-ID** (never a denylist). The essential guard uses prefixes
+  for known `/proc` names truncated to 15 chars, such as `mutter-x11-fram`.
 
 Every state-changing command is **dry-run by default**; nothing happens without
 `--apply`.
@@ -76,8 +77,9 @@ non-editable copy, so re-run `./install.sh` after code changes, or just use
   `SIGTERM` for standalone servers — **never SIGKILL**. A `*.service` process is
   reported with its `systemctl stop` rather than signalled.
 - **Two independent guards.** Ancestry (this process + parents + init, from
-  `collect_self_ancestry`) applies to all units; the essential-name list applies
-  only to host processes (never container members). Re-checked at action time.
+  `collect_self_ancestry`) applies to all units; the essential-process guard
+  uses readable process names plus narrow command-line matches and applies only
+  to host processes (never container members). Re-checked at action time.
 
 ## Environment gotchas (learned the hard way)
 
