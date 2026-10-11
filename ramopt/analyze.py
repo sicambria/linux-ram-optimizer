@@ -603,10 +603,27 @@ def plan_stop(
     systemd_rss: dict[str, int] = {}
     for p in processes:
         pid = p.get("pid")
-        if pid is None or pid in process_guard:
+        if pid is None:
             continue
         cmd = (p.get("cmdline") or "").lower()
         uid_ok = p.get("uid") in (None, current_uid)
+        review_app = (
+            p.get("supervisor") is None and uid_ok
+            and _matches_substr(cmd, _REVIEW_APP_SUBSTRINGS)
+        )
+        if pid in process_guard:
+            if review_app:
+                reason = (
+                    "protected by the essential-process guard — never selected"
+                    if pid in essential_guard else
+                    "protected by the ancestry guard — never selected"
+                )
+                review.append({
+                    "label": p.get("name", "?"), "category": "review",
+                    "pid": pid, "rss_kb": p.get("rss_kb", 0),
+                    "reason": reason,
+                })
+            continue
         if p.get("supervisor") == "systemd" and _matches_substr(cmd, proc_substrings):
             unit_id = p.get("supervisor_id")
             if sweep and uid_ok and unit_id:
@@ -620,8 +637,7 @@ def plan_stop(
                               f"stop with: systemctl stop {unit_id}"
                               + ("" if uid_ok else " (owned by another user)"),
                 })
-        elif (p.get("supervisor") is None and uid_ok
-              and _matches_substr(cmd, _REVIEW_APP_SUBSTRINGS)):
+        elif review_app:
             if sweep:
                 unit = {
                     "kind": "process", "key": pid, "label": p.get("name", "?"),
