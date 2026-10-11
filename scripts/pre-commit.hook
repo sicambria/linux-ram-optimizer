@@ -1,0 +1,12 @@
+#!/bin/sh
+# linux-ram-optimizer pre-commit test gate.
+#
+# Run the repository's hermetic suite before every commit. git does not version
+# .git/hooks, so install this tracked copy with:
+#
+#   ln -sf ../../scripts/pre-commit.hook .git/hooks/pre-commit
+#
+# Run the same suite manually at any time with `make test`.
+repo_root=$(git rev-parse --show-toplevel) || exit 1
+cd "$repo_root"
+exec make test

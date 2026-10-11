@@ -261,11 +261,13 @@ make check-sensitive  # scan tracked files for personal/host/secret data
 The tests are hermetic: no root, no network, no live `/proc` reads, and the
 cache-drop side effect is mocked.
 
-A **pre-push guardrail** (`scripts/check_sensitive.py`) refuses to publish
-personal, host-unique, or secret-shaped data (usernames, home paths, personal
-emails, credential tokens, public IPs). Install it as a git hook on a clone with:
+A **pre-commit hook** runs `make test` before every commit. A **pre-push
+guardrail** (`scripts/check_sensitive.py`) refuses to publish personal,
+host-unique, or secret-shaped data (usernames, home paths, personal emails,
+credential tokens, public IPs). Install both tracked hooks on a clone with:
 
 ```sh
+ln -sf ../../scripts/pre-commit.hook .git/hooks/pre-commit
 ln -sf ../../scripts/pre-push.hook .git/hooks/pre-push
 ```
 

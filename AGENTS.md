@@ -115,6 +115,16 @@ These bit during development; verify against them, don't re-derive:
 Don't commit to `main` directly — branch first. End commit messages with the
 `Co-Authored-By:` trailer when an agent authored them.
 
+## Pre-commit test gate
+
+The tracked `scripts/pre-commit.hook` runs `make test` before every commit. Run
+the tests and resolve failures before committing; do not bypass this hook.
+Install it on a fresh clone (Git does not version `.git/hooks`):
+
+```sh
+ln -sf ../../scripts/pre-commit.hook .git/hooks/pre-commit
+```
+
 ## Pre-push guardrail (this repo is public — keep it clean)
 
 `scripts/check_sensitive.py` scans the **tracked** tree for personal,
