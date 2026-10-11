@@ -390,24 +390,38 @@ def _classify_one(name, path, art, open_paths, *, current_uid, idle_hours,
 # signalled directly.
 
 # Process names that must never be stopped, even if they somehow matched an
-# allowlist. The desktop session, core daemons, the container runtime itself
-# (we stop containers, not dockerd), terminals and shells, and this tool.
+# allowlist. Alongside the desktop session and core daemons, include the OS and
+# desktop helpers observed on the target host. Names are matched against
+# /proc's 15-character comm field, so prefix globs cover truncated names.
 _ESSENTIAL_NAME_GLOBS = (
     "systemd", "systemd-*", "(sd-pam)", "init", "kthreadd",
-    "dbus-daemon", "dbus-broker", "dbus-run-session",
+    "dbus", "dbus-daemon", "dbus-broker", "dbus-run-session",
     "NetworkManager", "wpa_supplicant", "ModemManager", "avahi-daemon",
+    "bluetoothd", "chronyd", "chronyd-*", "chronyd-starter",
+    "cron", "networkd-dispat*", "rsyslogd", "smartd",
+    "snapd", "snapd-*", "unattended-upgr*",
+    "canonical-livep*",
+    "colord", "cupsd", "cups-browsed", "cups-proxyd", "run-cups-*",
     "polkitd", "rtkit-daemon", "udisksd", "upowerd", "accounts-daemon",
-    "gdm*", "gnome-shell", "gnome-session*", "gnome-keyring*", "mutter",
+    "power-profiles-*", "switcheroo-cont*",
+    "gdm*", "gnome-shell", "gnome-shell-cal*", "gnome-session*",
+    "gnome-keyring*", "mutter", "mutter-*", "gsd-*",
+    "gcr-ssh-agent", "dconf-service", "goa-*", "evolution-*",
+    "xdg-desktop-por*", "xdg-document-po*", "xdg-permission-*",
     "Xorg", "Xwayland", "plasmashell", "kwin*", "sddm*",
     "pipewire", "pipewire-*", "wireplumber", "pulseaudio",
     "sshd", "login", "getty", "agetty", "(agetty)", "systemd-logind",
-    "ptyxis", "gnome-terminal*", "konsole", "kgx", "alacritty", "kitty",
+    "ptyxis", "ptyxis-agent", "gnome-terminal*", "konsole", "kgx", "alacritty", "kitty",
     "wezterm", "wezterm-gui", "foot", "xterm", "tmux*", "screen",
     "bash", "sh", "zsh", "fish", "dash", "-bash", "login-shell",
     "dockerd", "containerd", "containerd-shim*", "docker-proxy", "runc",
     "gvfs*", "gvfsd*", "at-spi*", "ibus*", "ibus-*", "fcitx*",
     "claude", "node-claude", "ssh-agent", "gpg-agent",
 )
+
+# The VPN UI runs as a generic `python3` process on this host, so its readable
+# command line is the only specific identity available to the essential guard.
+_ESSENTIAL_CMDLINE_SUBSTRINGS = ("protonvpn-app",)
 
 # Substrings (matched case-insensitively against the full command line) that
 # identify a standalone developer server safe to stop with a graceful SIGTERM.
@@ -662,15 +676,20 @@ def plan_stop(
 def _is_guarded(proc: dict) -> bool:
     """True if a process must never be signalled (matches the essential list).
 
-    Matched on the process *name*, which is readable even for another user's
-    process — unlike ``cmdline``, which is empty when we lack permission.  We
-    deliberately do not treat an empty cmdline as guarded: for a container's
+    Matched on the process *name* when possible, which is readable even for
+    another user's process. A small command-line supplement handles the VPN UI,
+    whose generic ``python3`` name is not specific enough. We deliberately do
+    not treat an empty cmdline as guarded: for a container's
     root-owned members that only means "unreadable as non-root", and it would
     wrongly block the whole container, whose ``docker stop`` is graceful anyway.
     A standalone process can never be *selected* without a cmdline match, so a
     genuine kernel thread is excluded by construction, not by this guard.
     """
-    return _matches_any(proc.get("name", ""), _ESSENTIAL_NAME_GLOBS)
+    return (
+        _matches_any(proc.get("name", ""), _ESSENTIAL_NAME_GLOBS)
+        or any(token in proc.get("cmdline", "").casefold()
+               for token in _ESSENTIAL_CMDLINE_SUBSTRINGS)
+    )
 
 
 def _unit_block_reason(unit, members, guarded, keep, scope, *,
