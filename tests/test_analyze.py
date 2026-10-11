@@ -344,6 +344,14 @@ class PlanStopTests(unittest.TestCase):
         self.assertEqual(len(plan["review"]), 1)
         self.assertEqual(plan["review"][0]["pid"], 910)
 
+    def test_guarded_review_app_stays_visible_but_unstoppable_in_sweep(self):
+        procs = [_proc(911, "python3", cmdline="python3 protonvpn-app", rss_kb=300000)]
+        plan = self.plan(procs, mode="full-complete-sweep")
+        self.assertEqual(plan["units"], [])
+        self.assertEqual(len(plan["review"]), 1)
+        self.assertEqual(plan["review"][0]["pid"], 911)
+        self.assertIn("essential", plan["review"][0]["reason"])
+
     def test_units_sorted_by_rss_desc(self):
         procs = [
             _proc(920, "vite", cmdline="vite dev", rss_kb=100),
