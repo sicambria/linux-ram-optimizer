@@ -3,7 +3,7 @@
 **Type:** CHORE
 **Date:** 2026-10-11
 **Branch:** chore/precommit-test-gate
-**Worktree:** ../changemappers-wt/precommit-test-gate
+**Worktree:** ../<worktrees>/precommit-test-gate
 **Current status:** Done
 
 ## Scope

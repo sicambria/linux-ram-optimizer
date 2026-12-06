@@ -3,7 +3,7 @@
 **Type:** IMPROVEMENT
 **Date:** 2026-10-11
 **Branch:** fix/essential-process-baseline
-**Worktree:** ../changemappers-wt/essential-process-baseline
+**Worktree:** ../<worktrees>/essential-process-baseline
 **Current status:** Done
 
 ## Scope
